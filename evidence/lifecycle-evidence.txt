@@ -1,0 +1,26 @@
+FixFlow lifecycle evidence - GET /api/requests (captured by test/lifecycle.spec.ts)
+
+### Success: valid token + valid query  (HTTP 200)
+  1. 1 middleware - request id generated, X-Request-Id set
+  2. 2a guard - JwtAuthGuard (global)
+  3. 2b guard - RolesGuard (global)
+  4. 3 interceptor (entry) - before handler
+  5. 4 pipe - ValidationPipe (query)
+  6. 5 controller - RequestsController.list
+  7. 6 service - RequestsService.list
+  8. 7 interceptor (return) - wrapping response
+  9. GET /api/requests 200 5.6ms
+
+### Authentication failure: no Authorization header  (HTTP 401)
+  1. 1 middleware - request id generated, X-Request-Id set
+  2. 2a guard - JwtAuthGuard (global)
+  3. GET /api/requests 401 1.9ms
+
+### Validation failure: limit=500  (HTTP 400)
+  1. 1 middleware - request id generated, X-Request-Id set
+  2. 2a guard - JwtAuthGuard (global)
+  3. 2b guard - RolesGuard (global)
+  4. 3 interceptor (entry) - before handler
+  5. 4 pipe - ValidationPipe (query)
+  6. 7 interceptor (error) - exception passed through unchanged
+  7. GET /api/requests 400 2.8ms

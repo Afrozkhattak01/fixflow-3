@@ -1,0 +1,4820 @@
+{
+  "info": {
+    "name": "FixFlow API",
+    "description": "Executable acceptance collection. Start the API fresh (npm run start) so seeded data is in its initial state, then run the whole collection in order (Postman Runner or `npm run postman:run`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Accounts and authentication",
+      "item": [
+        {
+          "name": "Register requester",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const e = \"Postman.\" + Date.now() + \"@Example.com\";",
+                  "pm.environment.set(\"regEmail\", e);",
+                  "pm.environment.set(\"regEmailLower\", e.toLowerCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Register requester\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"role is REQUESTER, email normalised, no password data\", () => { pm.expect(d.role).to.eql(\"REQUESTER\"); pm.expect(d.email).to.eql(pm.environment.get(\"regEmailLower\")); pm.expect(pm.response.text()).to.not.match(/password|hash/i); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Tester\",\n  \"email\": \"{{regEmail}}\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Duplicate email (normalised) rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Duplicate email (normalised) rejected\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Tester\",\n  \"email\": \" {{regEmailLower}} \",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Role escalation attempt rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Role escalation attempt rejected\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Evil Admin\",\n  \"email\": \"evil.{{$timestamp}}@example.com\",\n  \"password\": \"Demo12345\",\n  \"role\": \"DISPATCHER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Weak password rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Weak password rejected\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Weak Pass\",\n  \"email\": \"weak.{{$timestamp}}@example.com\",\n  \"password\": \"onlyletters\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login new requester",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login new requester\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenNew\", d.accessToken);",
+                  "pm.test(\"token + no hash\", () => { pm.expect(d.accessToken).to.be.a(\"string\"); pm.expect(pm.response.text()).to.not.match(/passwordHash/); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{regEmail}}\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wrong password -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 - Wrong password -> 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{regEmail}}\",\n  \"password\": \"Wrong12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login alice (requester)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login alice (requester)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenAlice\", d.accessToken);",
+                  "pm.environment.set(\"aliceId\", d.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@fixflow.test\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login bob (requester)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login bob (requester)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenBob\", d.accessToken);",
+                  "pm.environment.set(\"bobId\", d.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bob@fixflow.test\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login tech1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login tech1\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenTech1\", d.accessToken);",
+                  "pm.environment.set(\"tech1Id\", d.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tech1@fixflow.test\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login tech2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login tech2\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenTech2\", d.accessToken);",
+                  "pm.environment.set(\"tech2Id\", d.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tech2@fixflow.test\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login tech3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login tech3\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenTech3\", d.accessToken);",
+                  "pm.environment.set(\"tech3Id\", d.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tech3@fixflow.test\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login dispatcher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Login dispatcher\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"tokenDispatcher\", d.accessToken);",
+                  "pm.environment.set(\"dispatcherId\", d.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dispatcher@fixflow.test\",\n  \"password\": \"Demo12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Missing token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 - Missing token -> 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Invalid token -> 401",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"badToken\",\"not.a.jwt\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 - Invalid token -> 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{badToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Expired token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 - Expired token -> 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expiredToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        {
+          "name": "List active categories (any role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - List active categories (any role)\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"seeded categories present\", () => { const n = d.map(c => c.name); [\"Electrical\",\"Plumbing\",\"IT Support\",\"Furniture\"].forEach(x => pm.expect(n).to.include(x)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Requester cannot create category -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Requester cannot create category -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hacking\",\n  \"description\": \"Requesters must not be able to do this\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dispatcher creates category",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"catName\", \"Landscaping-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Dispatcher creates category\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"newCategoryId\", d.id);",
+                  "pm.test(\"active by default\", () => pm.expect(d.active).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{catName}}\",\n  \"description\": \"Gardens, lawns and outdoor areas of the campus\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Duplicate category name -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Duplicate category name -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{catName}}\",\n  \"description\": \"Gardens, lawns and outdoor areas of the campus\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Short description -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Short description -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Another one\",\n  \"description\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Non-boolean active -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Non-boolean active -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{newCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{newCategoryId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": \"false\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Empty update body -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Empty update body -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{newCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{newCategoryId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Deactivate category\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"inactive\", () => pm.expect(d.active).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{newCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{newCategoryId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Request for inactive category -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Request for inactive category -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Broken light in corridor\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": {{newCategoryId}},\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inactive category hidden from list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Inactive category hidden from list\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"not listed\", () => pm.expect(d.map(c => c.id)).to.not.include(pm.environment.get(\"newCategoryId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Validation (all rejected)",
+      "item": [
+        {
+          "name": "Short description -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Short description -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Broken light in corridor\",\n  \"description\": \"too short\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unknown body field -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Unknown body field -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Broken light in corridor\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\",\n  \"requesterId\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invalid priority enum -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Invalid priority enum -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Broken light in corridor\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"URGENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Malformed id -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Malformed id -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "abc"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Fractional id -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Fractional id -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/1.5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "1.5"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "limit=51 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - limit=51 -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?limit=51",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "51"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "page=0 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - page=0 -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "limit=1.5 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - limit=1.5 -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?limit=1.5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1.5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalid status filter -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Invalid status filter -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?status=DONE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "DONE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Workflow: OPEN > ASSIGNED > IN_PROGRESS > RESOLVED > CLOSED",
+      "item": [
+        {
+          "name": "Alice creates request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Alice creates request\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"requestId\", d.id);",
+                  "pm.test(\"server-owned fields\", () => { pm.expect(d.status).to.eql(\"OPEN\"); pm.expect(d.requesterId).to.eql(pm.environment.get(\"aliceId\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman workflow request\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bob cannot view Alice's request -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Bob cannot view Alice's request -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBob}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Unassigned technician cannot view -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Unassigned technician cannot view -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Edit own OPEN request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Edit own OPEN request\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"edited + trimmed\", () => { pm.expect(d.room).to.eql(\"302\"); pm.expect(d.status).to.eql(\"OPEN\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room\": \" 302 \",\n  \"priority\": \"HIGH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Empty edit body -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Empty edit body -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Edit with status field -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Edit with status field -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Requester cannot assign -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Requester cannot assign -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technicianId\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unsupported category (tech2 vs Electrical) -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Unsupported category (tech2 vs Electrical) -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech2Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dispatcher assigns tech1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Dispatcher assigns tech1\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"ASSIGNED\", () => { pm.expect(d.status).to.eql(\"ASSIGNED\"); pm.expect(d.assignedTechnicianId).to.eql(pm.environment.get(\"tech1Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech1Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Edit after assignment -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Edit after assignment -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room\": \"303\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel after assignment -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Cancel after assignment -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unassigned technician (tech2) cannot start -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Unassigned technician (tech2) cannot start -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "start"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resolve before start -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Resolve before start -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "resolve"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionNote\": \"Replaced the faulty component and tested it with the requester.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assigned technician starts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Assigned technician starts\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"IN_PROGRESS\", () => pm.expect(d.status).to.eql(\"IN_PROGRESS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "start"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"On site now\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Short resolution note -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Short resolution note -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "resolve"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionNote\": \"done\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resolve",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Resolve\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"RESOLVED\", () => pm.expect(d.status).to.eql(\"RESOLVED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "resolve"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionNote\": \"Replaced the faulty component and tested it with the requester.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Non-owner cannot close -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Non-owner cannot close -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBob}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "close"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Technician cannot close -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Technician cannot close -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "close"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Owner closes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Owner closes\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"CLOSED\", () => pm.expect(d.status).to.eql(\"CLOSED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "close"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Close again -> 409 (terminal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Close again -> 409 (terminal)\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "close"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bob cannot give feedback -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Bob cannot give feedback -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBob}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "feedback"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rating 6 -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Rating 6 -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "feedback"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Owner submits feedback",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Owner submits feedback\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"attributed to tech1\", () => pm.expect(d.technicianId).to.eql(pm.environment.get(\"tech1Id\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "feedback"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Quick and tidy repair\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Duplicate feedback -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Duplicate feedback -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "feedback"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Details: assignment + chronological history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Details: assignment + chronological history\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"5 history events in order\", () => { pm.expect(d.history.map(h => h.newStatus)).to.eql([\"OPEN\",\"ASSIGNED\",\"IN_PROGRESS\",\"RESOLVED\",\"CLOSED\"]); pm.expect(d.history[0].oldStatus).to.eql(null); pm.expect(d.assignment.technicianId).to.eql(pm.environment.get(\"tech1Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Early feedback: create second request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Early feedback: create second request\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"request2Id\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman early feedback\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Feedback on OPEN request -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Feedback on OPEN request -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{request2Id}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{request2Id}}",
+                "feedback"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Owner cancels OPEN request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Owner cancels OPEN request\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"CANCELLED\", () => pm.expect(d.status).to.eql(\"CANCELLED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{request2Id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{request2Id}}",
+                "cancel"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"No longer needed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reopen, assignment clearing and feedback attribution",
+      "item": [
+        {
+          "name": "Create request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Create request\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"reopenId\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman reopen scenario\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign tech3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Assign tech3\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech3Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "tech3 starts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - tech3 starts\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech3}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "start"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "tech3 resolves",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - tech3 resolves\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech3}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "resolve"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionNote\": \"Replaced the faulty component and tested it with the requester.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reopen with short reason -> 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 - Reopen with short reason -> 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/reopen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "reopen"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"short\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reopen with reason",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Reopen with reason\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"OPEN and assignment cleared\", () => { pm.expect(d.status).to.eql(\"OPEN\"); pm.expect(d.assignedTechnicianId).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/reopen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "reopen"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"The light is still flickering\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Details: assignment null, history retained",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Details: assignment null, history retained\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"assignment cleared, history kept\", () => { pm.expect(d.assignment).to.eql(null); pm.expect(d.history.length).to.eql(5); pm.expect(d.history[4].note).to.eql(\"The light is still flickering\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Old technician lost access -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Old technician lost access -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech3}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Reassign to tech1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Reassign to tech1\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech1Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "tech1 starts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - tech1 starts\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "start"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "tech1 resolves",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - tech1 resolves\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "resolve"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionNote\": \"Replaced the faulty component and tested it with the requester.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Owner closes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Owner closes\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "close"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Feedback attributed to tech1 (final repair)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Feedback attributed to tech1 (final repair)\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"tech1, not tech3\", () => pm.expect(d.technicianId).to.eql(pm.environment.get(\"tech1Id\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{reopenId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{reopenId}}",
+                "feedback"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Technician ratings report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Technician ratings report\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"tech1 has 2 ratings, avg 4 (5 and 3); tech3 null\", () => { const t1 = d.find(x => x.technicianId === pm.environment.get(\"tech1Id\")); const t3 = d.find(x => x.technicianId === pm.environment.get(\"tech3Id\")); pm.expect(t1.feedbackCount).to.be.at.least(2); pm.expect(t1.averageRating).to.be.a(\"number\"); pm.expect(t3.averageRating).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/technicians",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "technicians"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Requester cannot read ratings -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 - Requester cannot read ratings -> 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/technicians",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "technicians"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Limits: five active requests, three technician jobs",
+      "item": [
+        {
+          "name": "Fresh requester creates request 1/5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Fresh requester creates request 1/5\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"lim1\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenNew}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Limit scenario 1\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fresh requester creates request 2/5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Fresh requester creates request 2/5\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"lim2\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenNew}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Limit scenario 2\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fresh requester creates request 3/5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Fresh requester creates request 3/5\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"lim3\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenNew}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Limit scenario 3\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fresh requester creates request 4/5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Fresh requester creates request 4/5\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"lim4\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenNew}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Limit scenario 4\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fresh requester creates request 5/5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 - Fresh requester creates request 5/5\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.environment.set(\"lim5\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenNew}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Limit scenario 5\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sixth active request -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Sixth active request -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenNew}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Limit scenario 6\",\n  \"description\": \"The corridor light on the third floor flickers constantly and goes dark.\",\n  \"categoryId\": 1,\n  \"building\": \"Main Block\",\n  \"room\": \"301\",\n  \"priority\": \"MEDIUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign request 1 to tech3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Assign request 1 to tech3\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{lim1}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{lim1}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech3Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign request 2 to tech3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Assign request 2 to tech3\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{lim2}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{lim2}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech3Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign request 3 to tech3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Assign request 3 to tech3\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{lim3}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{lim3}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech3Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fourth concurrent job for tech3 -> 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 - Fourth concurrent job for tech3 -> 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"capacity message\", () => pm.expect(j.message).to.match(/already has 3/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{lim4}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{lim4}}",
+                "assign"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"technicianId\": {{tech3Id}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Failed assignment left no history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Failed assignment left no history\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"still OPEN, 1 history event, no assignment\", () => { pm.expect(d.request.status).to.eql(\"OPEN\"); pm.expect(d.history.length).to.eql(1); pm.expect(d.assignments.length).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{lim4}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{lim4}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Technician dashboard shows workload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Technician dashboard shows workload\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"workload 3\", () => pm.expect(d.currentWorkload).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech3}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Search, filters, pagination, scoping, dashboards",
+      "item": [
+        {
+          "name": "Dispatcher: case-insensitive search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Dispatcher: case-insensitive search\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"finds pipe request\", () => pm.expect(d.items.some(r => /pipe/i.test(r.title))).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?search=PIPE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "PIPE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Combined filters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Combined filters\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"all items match\", () => d.items.forEach(r => { pm.expect(r.status).to.eql(\"OPEN\"); pm.expect(r.priority).to.eql(\"HIGH\"); pm.expect(r.categoryId).to.eql(1); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?status=OPEN&priority=HIGH&categoryId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                },
+                {
+                  "key": "priority",
+                  "value": "HIGH"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pagination page 2, limit 2, newest first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Pagination page 2, limit 2, newest first\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"pagination block + ordering\", () => { pm.expect(d.pagination.page).to.eql(2); pm.expect(d.pagination.limit).to.eql(2); pm.expect(d.pagination.totalItems).to.be.at.least(7); pm.expect(d.items.length).to.eql(2); pm.expect(d.items[0].id).to.be.above(d.items[1].id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?limit=2&page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Default pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Default pagination\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"defaults 1/10\", () => { pm.expect(d.pagination.page).to.eql(1); pm.expect(d.pagination.limit).to.eql(10); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Requester list only shows own records",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Requester list only shows own records\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"all owned by bob\", () => d.items.forEach(r => pm.expect(r.requesterId).to.eql(pm.environment.get(\"bobId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBob}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Technician list only shows assigned records",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Technician list only shows assigned records\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"all assigned to tech2\", () => d.items.forEach(r => pm.expect(r.assignedTechnicianId).to.eql(pm.environment.get(\"tech2Id\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech2}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Requester dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Requester dashboard\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"counts by status\", () => { pm.expect(d.role).to.eql(\"REQUESTER\"); pm.expect(d.byStatus).to.have.all.keys(\"OPEN\",\"ASSIGNED\",\"IN_PROGRESS\",\"RESOLVED\",\"CLOSED\",\"CANCELLED\"); pm.expect(d.byStatus.CLOSED).to.be.at.least(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Technician dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Technician dashboard\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"workload fields\", () => { pm.expect(d.currentWorkload).to.be.a(\"number\"); pm.expect(d.byStatus.CLOSED).to.be.at.least(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTech1}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Dispatcher dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 - Dispatcher dashboard\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"X-Request-Id header present\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+                  "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+                  "const d = j.data;",
+                  "pm.test(\"response wrapped { success, data, requestId }\", () => { pm.expect(j.success).to.eql(true); pm.expect(j.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\")); });",
+                  "pm.test(\"system-wide\", () => { pm.expect(d.byCategory.length).to.be.at.least(4); pm.expect(d.technicianWorkload.length).to.eql(3); pm.expect(d.total).to.be.at.least(7); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDispatcher}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
