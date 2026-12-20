@@ -1,0 +1,48 @@
+PASS test/fixflow.e2e.spec.ts (18.01 s)
+  FixFlow API
+    1. Accounts, authentication, authorization
+      ✓ registers a requester, normalizes the email, never returns password data (628 ms)
+      ✓ rejects a duplicate email (case/space variants) with 409 (643 ms)
+      ✓ rejects role escalation and other unknown fields with 400 (484 ms)
+      ✓ rejects weak passwords and short names with 400 (494 ms)
+      ✓ logs in with valid credentials; rejects wrong password / unknown user with 401 (701 ms)
+      ✓ rejects missing, malformed, invalid and expired tokens with 401 (498 ms)
+      ✓ enforces roles (403) and ownership (403) separately (575 ms)
+    2. Catalog, search, pagination
+      ✓ lists active categories to any authenticated user; dispatcher manages them (544 ms)
+      ✓ deactivation blocks new requests but keeps history (512 ms)
+      ✓ scopes lists by role BEFORE totals/pagination (540 ms)
+      ✓ combines case-insensitive search + filters + pagination, newest first with id tie-break (538 ms)
+      ✓ rejects invalid pagination, enums and unknown query params with 400 (545 ms)
+      ✓ details endpoint returns request, assignment and chronological history; malformed ids are 400 (507 ms)
+      ✓ seeding resets data and keeps ids stable (645 ms)
+    3. Request and dispatch workflow
+      ✓ creates a request: server-owned fields, creation history event, validation (522 ms)
+      ✓ rejects a sixth active request; closed/cancelled ones do not count (500 ms)
+      ✓ edits only while OPEN; validates updates; protects server fields (519 ms)
+      ✓ rejects wrong-role, unsupported-category and unknown-technician assignments (496 ms)
+      ✓ rejects the fourth concurrent job for one technician (558 ms)
+      ✓ enforces transition rules, assigned-technician rule and resolution-note rules (599 ms)
+      ✓ full lifecycle + feedback + dashboards (543 ms)
+      ✓ reopen clears assignment, retains history, re-attributes feedback; average rounds to 2dp (576 ms)
+      ✓ rejects a reopen when the owner already has five active requests (520 ms)
+    Concurrency (single-process atomic check-and-update)
+      ✓ competing creations near the active-request limit never exceed it (512 ms)
+      ✓ competing assignments never exceed technician capacity or double-assign a request (627 ms)
+    6. Cross-cutting behaviour
+      ✓ adds X-Request-Id and wraps success responses once, keeping status codes (452 ms)
+PASS test/lifecycle.spec.ts
+  Request lifecycle evidence (GET /api/requests)
+    ✓ success path: every stage runs, interceptor wraps on return, final log line written (86 ms)
+    ✓ 401: guard rejects; pipes, interceptor, controller and service are skipped; middleware still logs (3 ms)
+    ✓ 400: pipe rejects after interceptor entry; interceptor sees the error; controller/service skipped (73 ms)
+    ✓ never logs passwords or tokens, even for login (70 ms)
+PASS test/fake-store.spec.ts
+  FIXFLOW_STORE can be replaced without touching business services
+    ✓ injects the fake implementation instead of InMemoryStore (1 ms)
+    ✓ runs register -> login -> categories -> request workflow on the fake (311 ms)
+Test Suites: 3 passed, 3 total
+Tests:       32 passed, 32 total
+Snapshots:   0 total
+Time:        19.49 s, estimated 20 s
+Ran all test suites.

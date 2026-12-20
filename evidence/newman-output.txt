@@ -1,0 +1,604 @@
+newman
+
+FixFlow API
+
+Folder 1. Accounts and authentication
+Sub-folder Register requester
+  POST http://localhost:3000/api/auth/register [201 Created, 523B, 92ms]
+  Pass  201 - Register requester
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  role is REQUESTER, email normalised, no password data
+
+Sub-folder Duplicate email (normalised) rejected
+  POST http://localhost:3000/api/auth/register [409 Conflict, 370B, 71ms]
+  Pass  409 - Duplicate email (normalised) rejected
+  Pass  X-Request-Id header present
+
+Sub-folder Role escalation attempt rejected
+  POST http://localhost:3000/api/auth/register [400 Bad Request, 381B, 6ms]
+  Pass  400 - Role escalation attempt rejected
+  Pass  X-Request-Id header present
+
+Sub-folder Weak password rejected
+  POST http://localhost:3000/api/auth/register [400 Bad Request, 391B, 5ms]
+  Pass  400 - Weak password rejected
+  Pass  X-Request-Id header present
+
+Sub-folder Login new requester
+  POST http://localhost:3000/api/auth/login [200 OK, 747B, 72ms]
+  Pass  200 - Login new requester
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  token + no hash
+
+Sub-folder Wrong password -> 401
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 376B, 68ms]
+  Pass  401 - Wrong password -> 401
+  Pass  X-Request-Id header present
+
+Sub-folder Login alice (requester)
+  POST http://localhost:3000/api/auth/login [200 OK, 733B, 65ms]
+  Pass  200 - Login alice (requester)
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Login bob (requester)
+  POST http://localhost:3000/api/auth/login [200 OK, 729B, 65ms]
+  Pass  200 - Login bob (requester)
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Login tech1
+  POST http://localhost:3000/api/auth/login [200 OK, 739B, 66ms]
+  Pass  200 - Login tech1
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Login tech2
+  POST http://localhost:3000/api/auth/login [200 OK, 738B, 67ms]
+  Pass  200 - Login tech2
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Login tech3
+  POST http://localhost:3000/api/auth/login [200 OK, 743B, 66ms]
+  Pass  200 - Login tech3
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Login dispatcher
+  POST http://localhost:3000/api/auth/login [200 OK, 740B, 66ms]
+  Pass  200 - Login dispatcher
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Missing token -> 401
+  GET http://localhost:3000/api/categories [401 Unauthorized, 384B, 3ms]
+  Pass  401 - Missing token -> 401
+  Pass  X-Request-Id header present
+
+Sub-folder Invalid token -> 401
+  GET http://localhost:3000/api/categories [401 Unauthorized, 375B, 2ms]
+  Pass  401 - Invalid token -> 401
+  Pass  X-Request-Id header present
+
+Sub-folder Expired token -> 401
+  GET http://localhost:3000/api/categories [401 Unauthorized, 375B, 5ms]
+  Pass  401 - Expired token -> 401
+  Pass  X-Request-Id header present
+
+Folder 2. Categories
+Sub-folder List active categories (any role)
+  GET http://localhost:3000/api/categories [200 OK, 958B, 3ms]
+  Pass  200 - List active categories (any role)
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  seeded categories present
+
+Sub-folder Requester cannot create category -> 403
+  POST http://localhost:3000/api/categories [403 Forbidden, 392B, 2ms]
+  Pass  403 - Requester cannot create category -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Dispatcher creates category
+  POST http://localhost:3000/api/categories [201 Created, 527B, 15ms]
+  Pass  201 - Dispatcher creates category
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  active by default
+
+Sub-folder Duplicate category name -> 409
+  POST http://localhost:3000/api/categories [409 Conflict, 383B, 23ms]
+  Pass  409 - Duplicate category name -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Short description -> 400
+  POST http://localhost:3000/api/categories [400 Bad Request, 409B, 11ms]
+  Pass  400 - Short description -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Non-boolean active -> 400
+  PATCH http://localhost:3000/api/categories/5 [400 Bad Request, 381B, 9ms]
+  Pass  400 - Non-boolean active -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Empty update body -> 400
+  PATCH http://localhost:3000/api/categories/5 [400 Bad Request, 392B, 3ms]
+  Pass  400 - Empty update body -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Deactivate category
+  PATCH http://localhost:3000/api/categories/5 [200 OK, 523B, 9ms]
+  Pass  200 - Deactivate category
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  inactive
+
+Sub-folder Request for inactive category -> 409
+  POST http://localhost:3000/api/requests [409 Conflict, 396B, 15ms]
+  Pass  409 - Request for inactive category -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Inactive category hidden from list
+  GET http://localhost:3000/api/categories [200 OK, 958B, 5ms]
+  Pass  200 - Inactive category hidden from list
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  not listed
+
+Folder 3. Validation (all rejected)
+Sub-folder Short description -> 400
+  POST http://localhost:3000/api/requests [400 Bad Request, 409B, 7ms]
+  Pass  400 - Short description -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Unknown body field -> 400
+  POST http://localhost:3000/api/requests [400 Bad Request, 388B, 4ms]
+  Pass  400 - Unknown body field -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Invalid priority enum -> 400
+  POST http://localhost:3000/api/requests [400 Bad Request, 415B, 6ms]
+  Pass  400 - Invalid priority enum -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Malformed id -> 400
+  GET http://localhost:3000/api/requests/abc [400 Bad Request, 398B, 14ms]
+  Pass  400 - Malformed id -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Fractional id -> 400
+  GET http://localhost:3000/api/requests/1.5 [400 Bad Request, 398B, 3ms]
+  Pass  400 - Fractional id -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder limit=51 -> 400
+  GET http://localhost:3000/api/requests?limit=51 [400 Bad Request, 384B, 4ms]
+  Pass  400 - limit=51 -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder page=0 -> 400
+  GET http://localhost:3000/api/requests?page=0 [400 Bad Request, 379B, 4ms]
+  Pass  400 - page=0 -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder limit=1.5 -> 400
+  GET http://localhost:3000/api/requests?limit=1.5 [400 Bad Request, 451B, 2ms]
+  Pass  400 - limit=1.5 -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Invalid status filter -> 400
+  GET http://localhost:3000/api/requests?status=DONE [400 Bad Request, 452B, 3ms]
+  Pass  400 - Invalid status filter -> 400
+  Pass  X-Request-Id header present
+
+Folder 4. Workflow: OPEN > ASSIGNED > IN_PROGRESS > RESOLVED > CLOSED
+Sub-folder Alice creates request
+  POST http://localhost:3000/api/requests [201 Created, 763B, 2ms]
+  Pass  201 - Alice creates request
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  server-owned fields
+
+Sub-folder Bob cannot view Alice's request -> 403
+  GET http://localhost:3000/api/requests/8 [403 Forbidden, 383B, 3ms]
+  Pass  403 - Bob cannot view Alice's request -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Unassigned technician cannot view -> 403
+  GET http://localhost:3000/api/requests/8 [403 Forbidden, 383B, 4ms]
+  Pass  403 - Unassigned technician cannot view -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Edit own OPEN request
+  PATCH http://localhost:3000/api/requests/8 [200 OK, 756B, 3ms]
+  Pass  200 - Edit own OPEN request
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  edited + trimmed
+
+Sub-folder Empty edit body -> 400
+  PATCH http://localhost:3000/api/requests/8 [400 Bad Request, 392B, 5ms]
+  Pass  400 - Empty edit body -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Edit with status field -> 400
+  PATCH http://localhost:3000/api/requests/8 [400 Bad Request, 383B, 2ms]
+  Pass  400 - Edit with status field -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Requester cannot assign -> 403
+  POST http://localhost:3000/api/requests/8/assign [403 Forbidden, 392B, 2ms]
+  Pass  403 - Requester cannot assign -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Unsupported category (tech2 vs Electrical) -> 409
+  POST http://localhost:3000/api/requests/8/assign [409 Conflict, 392B, 4ms]
+  Pass  409 - Unsupported category (tech2 vs Electrical) -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Dispatcher assigns tech1
+  POST http://localhost:3000/api/requests/8/assign [200 OK, 757B, 2ms]
+  Pass  200 - Dispatcher assigns tech1
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  ASSIGNED
+
+Sub-folder Edit after assignment -> 409
+  PATCH http://localhost:3000/api/requests/8 [409 Conflict, 375B, 6ms]
+  Pass  409 - Edit after assignment -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Cancel after assignment -> 409
+  POST http://localhost:3000/api/requests/8/cancel [409 Conflict, 391B, 3ms]
+  Pass  409 - Cancel after assignment -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Unassigned technician (tech2) cannot start -> 403
+  POST http://localhost:3000/api/requests/8/start [403 Forbidden, 402B, 3ms]
+  Pass  403 - Unassigned technician (tech2) cannot start -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Resolve before start -> 409
+  POST http://localhost:3000/api/requests/8/resolve [409 Conflict, 390B, 3ms]
+  Pass  409 - Resolve before start -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Assigned technician starts
+  POST http://localhost:3000/api/requests/8/start [200 OK, 760B, 3ms]
+  Pass  200 - Assigned technician starts
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  IN_PROGRESS
+
+Sub-folder Short resolution note -> 400
+  POST http://localhost:3000/api/requests/8/resolve [400 Bad Request, 412B, 3ms]
+  Pass  400 - Short resolution note -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Resolve
+  POST http://localhost:3000/api/requests/8/resolve [200 OK, 815B, 3ms]
+  Pass  200 - Resolve
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  RESOLVED
+
+Sub-folder Non-owner cannot close -> 403
+  POST http://localhost:3000/api/requests/8/close [403 Forbidden, 398B, 2ms]
+  Pass  403 - Non-owner cannot close -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Technician cannot close -> 403
+  POST http://localhost:3000/api/requests/8/close [403 Forbidden, 392B, 2ms]
+  Pass  403 - Technician cannot close -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Owner closes
+  POST http://localhost:3000/api/requests/8/close [200 OK, 813B, 4ms]
+  Pass  200 - Owner closes
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  CLOSED
+
+Sub-folder Close again -> 409 (terminal)
+  POST http://localhost:3000/api/requests/8/close [409 Conflict, 386B, 3ms]
+  Pass  409 - Close again -> 409 (terminal)
+  Pass  X-Request-Id header present
+
+Sub-folder Bob cannot give feedback -> 403
+  POST http://localhost:3000/api/requests/8/feedback [403 Forbidden, 398B, 3ms]
+  Pass  403 - Bob cannot give feedback -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Rating 6 -> 400
+  POST http://localhost:3000/api/requests/8/feedback [400 Bad Request, 384B, 4ms]
+  Pass  400 - Rating 6 -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Owner submits feedback
+  POST http://localhost:3000/api/requests/8/feedback [201 Created, 507B, 3ms]
+  Pass  201 - Owner submits feedback
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  attributed to tech1
+
+Sub-folder Duplicate feedback -> 409
+  POST http://localhost:3000/api/requests/8/feedback [409 Conflict, 396B, 4ms]
+  Pass  409 - Duplicate feedback -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Details: assignment + chronological history
+  GET http://localhost:3000/api/requests/8 [200 OK, 1.88kB, 3ms]
+  Pass  200 - Details: assignment + chronological history
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  5 history events in order
+
+Sub-folder Early feedback: create second request
+  POST http://localhost:3000/api/requests [201 Created, 761B, 3ms]
+  Pass  201 - Early feedback: create second request
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Feedback on OPEN request -> 409
+  POST http://localhost:3000/api/requests/9/feedback [409 Conflict, 388B, 5ms]
+  Pass  409 - Feedback on OPEN request -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Owner cancels OPEN request
+  POST http://localhost:3000/api/requests/9/cancel [200 OK, 761B, 3ms]
+  Pass  200 - Owner cancels OPEN request
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  CANCELLED
+
+Folder 5. Reopen, assignment clearing and feedback attribution
+Sub-folder Create request
+  POST http://localhost:3000/api/requests [201 Created, 763B, 3ms]
+  Pass  201 - Create request
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Assign tech3
+  POST http://localhost:3000/api/requests/10/assign [200 OK, 759B, 3ms]
+  Pass  200 - Assign tech3
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder tech3 starts
+  POST http://localhost:3000/api/requests/10/start [200 OK, 762B, 2ms]
+  Pass  200 - tech3 starts
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder tech3 resolves
+  POST http://localhost:3000/api/requests/10/resolve [200 OK, 817B, 5ms]
+  Pass  200 - tech3 resolves
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Reopen with short reason -> 400
+  POST http://localhost:3000/api/requests/10/reopen [400 Bad Request, 404B, 2ms]
+  Pass  400 - Reopen with short reason -> 400
+  Pass  X-Request-Id header present
+
+Sub-folder Reopen with reason
+  POST http://localhost:3000/api/requests/10/reopen [200 OK, 758B, 22ms]
+  Pass  200 - Reopen with reason
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  OPEN and assignment cleared
+
+Sub-folder Details: assignment null, history retained
+  GET http://localhost:3000/api/requests/10 [200 OK, 1.72kB, 4ms]
+  Pass  200 - Details: assignment null, history retained
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  assignment cleared, history kept
+
+Sub-folder Old technician lost access -> 403
+  GET http://localhost:3000/api/requests/10 [403 Forbidden, 383B, 4ms]
+  Pass  403 - Old technician lost access -> 403
+  Pass  X-Request-Id header present
+
+Sub-folder Reassign to tech1
+  POST http://localhost:3000/api/requests/10/assign [200 OK, 759B, 3ms]
+  Pass  200 - Reassign to tech1
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder tech1 starts
+  POST http://localhost:3000/api/requests/10/start [200 OK, 762B, 2ms]
+  Pass  200 - tech1 starts
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder tech1 resolves
+  POST http://localhost:3000/api/requests/10/resolve [200 OK, 817B, 3ms]
+  Pass  200 - tech1 resolves
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Owner closes
+  POST http://localhost:3000/api/requests/10/close [200 OK, 815B, 2ms]
+  Pass  200 - Owner closes
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Feedback attributed to tech1 (final repair)
+  POST http://localhost:3000/api/requests/10/feedback [201 Created, 489B, 2ms]
+  Pass  201 - Feedback attributed to tech1 (final repair)
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  tech1, not tech3
+
+Sub-folder Technician ratings report
+  GET http://localhost:3000/api/reports/technicians [200 OK, 622B, 2ms]
+  Pass  200 - Technician ratings report
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  tech1 has 2 ratings, avg 4 (5 and 3); tech3 null
+
+Sub-folder Requester cannot read ratings -> 403
+  GET http://localhost:3000/api/reports/technicians [403 Forbidden, 392B, 2ms]
+  Pass  403 - Requester cannot read ratings -> 403
+  Pass  X-Request-Id header present
+
+Folder 6. Limits: five active requests, three technician jobs
+Sub-folder Fresh requester creates request 1/5
+  POST http://localhost:3000/api/requests [201 Created, 756B, 3ms]
+  Pass  201 - Fresh requester creates request 1/5
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Fresh requester creates request 2/5
+  POST http://localhost:3000/api/requests [201 Created, 756B, 3ms]
+  Pass  201 - Fresh requester creates request 2/5
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Fresh requester creates request 3/5
+  POST http://localhost:3000/api/requests [201 Created, 756B, 3ms]
+  Pass  201 - Fresh requester creates request 3/5
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Fresh requester creates request 4/5
+  POST http://localhost:3000/api/requests [201 Created, 756B, 4ms]
+  Pass  201 - Fresh requester creates request 4/5
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Fresh requester creates request 5/5
+  POST http://localhost:3000/api/requests [201 Created, 756B, 3ms]
+  Pass  201 - Fresh requester creates request 5/5
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Sixth active request -> 409
+  POST http://localhost:3000/api/requests [409 Conflict, 377B, 4ms]
+  Pass  409 - Sixth active request -> 409
+  Pass  X-Request-Id header present
+
+Sub-folder Assign request 1 to tech3
+  POST http://localhost:3000/api/requests/11/assign [200 OK, 752B, 8ms]
+  Pass  200 - Assign request 1 to tech3
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Assign request 2 to tech3
+  POST http://localhost:3000/api/requests/12/assign [200 OK, 752B, 9ms]
+  Pass  200 - Assign request 2 to tech3
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Assign request 3 to tech3
+  POST http://localhost:3000/api/requests/13/assign [200 OK, 752B, 9ms]
+  Pass  200 - Assign request 3 to tech3
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+
+Sub-folder Fourth concurrent job for tech3 -> 409
+  POST http://localhost:3000/api/requests/14/assign [409 Conflict, 398B, 5ms]
+  Pass  409 - Fourth concurrent job for tech3 -> 409
+  Pass  X-Request-Id header present
+  Pass  capacity message
+
+Sub-folder Failed assignment left no history
+  GET http://localhost:3000/api/requests/14 [200 OK, 940B, 2ms]
+  Pass  200 - Failed assignment left no history
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  still OPEN, 1 history event, no assignment
+
+Sub-folder Technician dashboard shows workload
+  GET http://localhost:3000/api/dashboard [200 OK, 521B, 3ms]
+  Pass  200 - Technician dashboard shows workload
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  workload 3
+
+Folder 7. Search, filters, pagination, scoping, dashboards
+Sub-folder Dispatcher: case-insensitive search
+  GET http://localhost:3000/api/requests?search=PIPE [200 OK, 839B, 4ms]
+  Pass  200 - Dispatcher: case-insensitive search
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  finds pipe request
+
+Sub-folder Combined filters
+  GET http://localhost:3000/api/requests?status=OPEN&priority=HIGH&categoryId=1 [200 OK, 851B, 3ms]
+  Pass  200 - Combined filters
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  all items match
+
+Sub-folder Pagination page 2, limit 2, newest first
+  GET http://localhost:3000/api/requests?limit=2&page=2 [200 OK, 1.22kB, 6ms]
+  Pass  200 - Pagination page 2, limit 2, newest first
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  pagination block + ordering
+
+Sub-folder Default pagination
+  GET http://localhost:3000/api/requests [200 OK, 4.49kB, 3ms]
+  Pass  200 - Default pagination
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  defaults 1/10
+
+Sub-folder Requester list only shows own records
+  GET http://localhost:3000/api/requests?limit=50 [200 OK, 1.65kB, 4ms]
+  Pass  200 - Requester list only shows own records
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  all owned by bob
+
+Sub-folder Technician list only shows assigned records
+  GET http://localhost:3000/api/requests?limit=50 [200 OK, 1.69kB, 3ms]
+  Pass  200 - Technician list only shows assigned records
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  all assigned to tech2
+
+Sub-folder Requester dashboard
+  GET http://localhost:3000/api/dashboard [200 OK, 482B, 3ms]
+  Pass  200 - Requester dashboard
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  counts by status
+
+Sub-folder Technician dashboard
+  GET http://localhost:3000/api/dashboard [200 OK, 521B, 2ms]
+  Pass  200 - Technician dashboard
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  workload fields
+
+Sub-folder Dispatcher dashboard
+  GET http://localhost:3000/api/dashboard [200 OK, 1.1kB, 3ms]
+  Pass  200 - Dispatcher dashboard
+  Pass  X-Request-Id header present
+  Pass  response wrapped { success, data, requestId }
+  Pass  system-wide
+
+-----------------------------------------------------------------
+|                         |         executed |           failed |
+--------------------------+------------------+-------------------
+|              iterations |                1 |                0 |
+--------------------------+------------------+-------------------
+|                requests |               98 |                0 |
+--------------------------+------------------+-------------------
+|            test-scripts |               98 |                0 |
+--------------------------+------------------+-------------------
+|      prerequest-scripts |                3 |                0 |
+--------------------------+------------------+-------------------
+|              assertions |              280 |                0 |
+-----------------------------------------------------------------
+| total run duration: 2.6s                                      |
+-----------------------------------------------------------------
+| total data received: 36.43kB (approx)                         |
+-----------------------------------------------------------------
+| average response time: 11ms [min: 2ms, max: 92ms, s.d.: 20ms] |
+-----------------------------------------------------------------

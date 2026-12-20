@@ -1,0 +1,16 @@
+[Nest] 637  - 11/28/2026, 1:39:48 PM     LOG [InstanceLoader] JwtModule dependencies initialized +0ms
+[Nest] 637  - 11/28/2026, 1:39:48 PM     LOG [InstanceLoader] RequestsModule dependencies initialized +0ms
+[Nest] 637  - 11/28/2026, 1:39:48 PM     LOG [InstanceLoader] AuthModule dependencies initialized +0ms
+[Nest] 637  - 11/28/2026, 1:39:49 PM     LOG [Seed] Seed data loaded (6 users, 4 categories, 7 requests, 1 feedback)
+
+Demo accounts (password for all: Demo12345)
+┌─────────┬───────────────────────────┬──────────────┬──────────────────────────┐
+│ (index) │ email                     │ role         │ supports                 │
+├─────────┼───────────────────────────┼──────────────┼──────────────────────────┤
+│ 0       │ 'alice@fixflow.test'      │ 'REQUESTER'  │                          │
+│ 1       │ 'bob@fixflow.test'        │ 'REQUESTER'  │                          │
+│ 2       │ 'tech1@fixflow.test'      │ 'TECHNICIAN' │ 'Electrical, IT Support' │
+│ 3       │ 'tech2@fixflow.test'      │ 'TECHNICIAN' │ 'Plumbing, Furniture'    │
+│ 4       │ 'tech3@fixflow.test'      │ 'TECHNICIAN' │ 'all four categories'    │
+│ 5       │ 'dispatcher@fixflow.test' │ 'DISPATCHER' │                          │
+└─────────┴───────────────────────────┴──────────────┴──────────────────────────┘
